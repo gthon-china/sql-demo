@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SQL 入门：从表到查询</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f7fb;
+      --panel: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --brand: #2563eb;
+      --brand-dark: #1d4ed8;
+      --soft: #eff6ff;
+      --ok: #047857;
+      --warn: #b45309;
+      --code: #111827;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background: linear-gradient(180deg, #eef4ff 0%, var(--bg) 260px);
+      line-height: 1.65;
+    }
+
+    header {
+      padding: 56px 24px 28px;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0 0 12px;
+      font-size: clamp(32px, 5vw, 52px);
+      letter-spacing: -0.04em;
+    }
+
+    header p {
+      max-width: 760px;
+      margin: 0 auto;
+      color: var(--muted);
+      font-size: 18px;
+    }
+
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      padding: 12px 16px;
+      background: rgba(255, 255, 255, 0.86);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(12px);
+    }
+
+    nav a {
+      padding: 8px 12px;
+      border-radius: 999px;
+      color: var(--brand-dark);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    nav a:hover {
+      background: var(--soft);
+    }
+
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    section {
+      margin: 24px 0;
+      padding: 28px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: 0 20px 60px rgba(15, 23, 42, 0.06);
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 28px;
+      letter-spacing: -0.03em;
+    }
+
+    h3 {
+      margin: 20px 0 10px;
+      font-size: 19px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fbfdff;
+    }
+
+    .card strong {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--brand-dark);
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    code,
+    pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    code {
+      padding: 2px 6px;
+      border-radius: 7px;
+      background: #eef2ff;
+      color: #3730a3;
+    }
+
+    pre {
+      margin: 0;
+      padding: 18px;
+      overflow: auto;
+      color: #e5e7eb;
+      background: var(--code);
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 14px;
+    }
+
+    th,
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th {
+      color: #374151;
+      background: #f3f4f6;
+      font-size: 14px;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+    }
+
+    .playground {
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      gap: 18px;
+    }
+
+    @media (max-width: 820px) {
+      .playground {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .examples {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      color: var(--text);
+      background: #fff;
+      text-align: left;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 650;
+    }
+
+    button:hover,
+    button.active {
+      border-color: #93c5fd;
+      background: var(--soft);
+      color: var(--brand-dark);
+    }
+
+    .result-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0 0 10px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      color: var(--ok);
+      background: #ecfdf5;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .steps {
+      counter-reset: step;
+      display: grid;
+      gap: 12px;
+    }
+
+    .step {
+      position: relative;
+      padding: 16px 16px 16px 54px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fff;
+    }
+
+    .step::before {
+      counter-increment: step;
+      content: counter(step);
+      position: absolute;
+      left: 16px;
+      top: 16px;
+      display: grid;
+      width: 26px;
+      height: 26px;
+      place-items: center;
+      border-radius: 50%;
+      color: #fff;
+      background: var(--brand);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .exercise-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    details {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    summary {
+      padding: 14px 16px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    details p {
+      margin: 0;
+      padding: 0 16px 12px;
+      color: var(--muted);
+    }
+
+    details pre {
+      margin: 0 16px 16px;
+    }
+
+    .notice {
+      padding: 14px 16px;
+      border-left: 4px solid var(--warn);
+      border-radius: 12px;
+      background: #fffbeb;
+      color: #78350f;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>SQL 入门：从表到查询</h1>
+    <p>这是一份给初学者看的 SQL 小课堂。目标不是背语法，而是先理解：数据放在哪里、查询语句怎样执行、结果为什么会变成那样。</p>
+  </header>
+
+  <nav>
+    <a href="#concepts">基本概念</a>
+    <a href="#data">示例数据</a>
+    <a href="#query">查询结构</a>
+    <a href="#playground">执行演示</a>
+    <a href="#mistakes">常见错误</a>
+    <a href="#exercises">练习题</a>
+  </nav>
+
+  <main>
+    <section id="concepts">
+      <h2>1. 先理解数据库里的几个词</h2>
+      <div class="grid">
+        <div class="card">
+          <strong>数据库 Database</strong>
+          一个存放数据的容器。比如一个学校系统可以有学生、课程、成绩等数据。
+        </div>
+        <div class="card">
+          <strong>表 Table</strong>
+          表像 Excel 工作表。每张表保存一类数据，比如 <code>students</code> 保存学生。
+        </div>
+        <div class="card">
+          <strong>列 Column</strong>
+          列表示一种属性，比如姓名、年龄、城市。列也叫字段。
+        </div>
+        <div class="card">
+          <strong>行 Row</strong>
+          行表示一条完整记录。一个学生就是 <code>students</code> 表里的一行。
+        </div>
+      </div>
+    </section>
+
+    <section id="data">
+      <h2>2. 本页使用的示例表</h2>
+      <p>假设我们有一张学生表 <code>students</code>，里面有 8 条数据：</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>id</th>
+              <th>name</th>
+              <th>age</th>
+              <th>city</th>
+              <th>score</th>
+              <th>major</th>
+            </tr>
+          </thead>
+          <tbody id="source-data"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="query">
+      <h2>3. 一条查询语句怎么读</h2>
+      <p>最常见的查询语句长这样：</p>
+      <pre>SELECT name, age
+FROM students
+WHERE city = 'Shanghai'
+ORDER BY age DESC
+LIMIT 3;</pre>
+
+      <div class="steps">
+        <div class="step"><strong><code>SELECT</code> 选择要看哪些列。</strong>比如只看 <code>name</code> 和 <code>age</code>，就不会显示其它字段。</div>
+        <div class="step"><strong><code>FROM</code> 指定从哪张表查。</strong>这里从 <code>students</code> 表查。</div>
+        <div class="step"><strong><code>WHERE</code> 过滤行。</strong>只保留城市是 <code>Shanghai</code> 的学生。</div>
+        <div class="step"><strong><code>ORDER BY</code> 排序。</strong><code>DESC</code> 表示从大到小，<code>ASC</code> 表示从小到大。</div>
+        <div class="step"><strong><code>LIMIT</code> 限制结果数量。</strong>只返回前 3 条。</div>
+      </div>
+    </section>
+
+    <section id="playground">
+      <h2>4. 点击示例，看执行结果</h2>
+      <p class="muted">这里不连接真实数据库，而是模拟 SQL 查询结果，帮助初学者建立“语句 -> 结果”的直觉。</p>
+
+      <div class="playground">
+        <div>
+          <h3>选择一个查询示例</h3>
+          <div class="examples" id="example-buttons"></div>
+        </div>
+        <div>
+          <div class="result-title">
+            <h3 id="example-title">查询结果</h3>
+            <span class="badge" id="row-count">0 行</span>
+          </div>
+          <pre id="sql-code"></pre>
+          <div class="table-wrap" style="margin-top: 14px;">
+            <table>
+              <thead id="result-head"></thead>
+              <tbody id="result-body"></tbody>
+            </table>
+          </div>
+          <p class="muted" id="explain-text"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="mistakes">
+      <h2>5. 初学者最常见的错误</h2>
+      <div class="grid">
+        <div class="card">
+          <strong>字符串忘记加引号</strong>
+          <p>错误：<code>WHERE city = Shanghai</code></p>
+          <p>正确：<code>WHERE city = 'Shanghai'</code></p>
+        </div>
+        <div class="card">
+          <strong>列名之间忘记逗号</strong>
+          <p>错误：<code>SELECT name age</code></p>
+          <p>正确：<code>SELECT name, age</code></p>
+        </div>
+        <div class="card">
+          <strong>把 <code>=</code> 当作“包含”</strong>
+          <p><code>=</code> 表示完全相等。包含匹配通常用 <code>LIKE</code>。</p>
+        </div>
+        <div class="card">
+          <strong>忘记 <code>WHERE</code> 会影响全部数据</strong>
+          <p>查询时问题不大，但更新和删除时非常危险。</p>
+        </div>
+      </div>
+      <p class="notice">学习建议：先把查询结果想象出来，再执行 SQL。你预测得越准，说明你越理解这条语句。</p>
+    </section>
+
+    <section id="exercises">
+      <h2>6. 练习题：从简单查询到组合条件</h2>
+      <p class="muted">先自己写 SQL，再展开参考答案。练习使用同一张 <code>students</code> 表。</p>
+      <div class="exercise-list">
+        <details>
+          <summary>1. 查询所有学生的全部信息。</summary>
+          <pre>SELECT *
+FROM students;</pre>
+        </details>
+        <details>
+          <summary>2. 只查询所有学生的姓名和年龄。</summary>
+          <pre>SELECT name, age
+FROM students;</pre>
+        </details>
+        <details>
+          <summary>3. 查询来自 Shanghai 的学生。</summary>
+          <pre>SELECT *
+FROM students
+WHERE city = 'Shanghai';</pre>
+        </details>
+        <details>
+          <summary>4. 查询年龄大于 18 的学生。</summary>
+          <pre>SELECT *
+FROM students
+WHERE age &gt; 18;</pre>
+        </details>
+        <details>
+          <summary>5. 查询分数大于等于 90 的学生姓名和分数。</summary>
+          <pre>SELECT name, score
+FROM students
+WHERE score &gt;= 90;</pre>
+        </details>
+        <details>
+          <summary>6. 查询专业是 Computer Science 的学生。</summary>
+          <pre>SELECT *
+FROM students
+WHERE major = 'Computer Science';</pre>
+        </details>
+        <details>
+          <summary>7. 查询来自 Beijing 且分数大于 85 的学生。</summary>
+          <pre>SELECT *
+FROM students
+WHERE city = 'Beijing'
+  AND score &gt; 85;</pre>
+        </details>
+        <details>
+          <summary>8. 查询来自 Shanghai 或 Hangzhou 的学生。</summary>
+          <pre>SELECT *
+FROM students
+WHERE city = 'Shanghai'
+   OR city = 'Hangzhou';</pre>
+        </details>
+        <details>
+          <summary>9. 按分数从高到低查询所有学生。</summary>
+          <pre>SELECT *
+FROM students
+ORDER BY score DESC;</pre>
+        </details>
+        <details>
+          <summary>10. 查询分数最高的 3 个学生。</summary>
+          <pre>SELECT name, score
+FROM students
+ORDER BY score DESC
+LIMIT 3;</pre>
+        </details>
+        <details>
+          <summary>11. 查询年龄最小的 2 个学生。</summary>
+          <pre>SELECT name, age
+FROM students
+ORDER BY age ASC
+LIMIT 2;</pre>
+        </details>
+        <details>
+          <summary>12. 查询姓名以字母 A 开头的学生。</summary>
+          <pre>SELECT *
+FROM students
+WHERE name LIKE 'A%';</pre>
+        </details>
+        <details>
+          <summary>13. 统计一共有多少名学生。</summary>
+          <pre>SELECT COUNT(*) AS total_students
+FROM students;</pre>
+        </details>
+        <details>
+          <summary>14. 查询学生平均分。</summary>
+          <pre>SELECT AVG(score) AS average_score
+FROM students;</pre>
+        </details>
+        <details>
+          <summary>15. 按城市分组，统计每个城市有多少名学生。</summary>
+          <pre>SELECT city, COUNT(*) AS student_count
+FROM students
+GROUP BY city;</pre>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const students = [
+      { id: 1, name: "Alice", age: 18, city: "Shanghai", score: 92, major: "Computer Science" },
+      { id: 2, name: "Bob", age: 20, city: "Beijing", score: 85, major: "Math" },
+      { id: 3, name: "Cindy", age: 19, city: "Shanghai", score: 78, major: "Design" },
+      { id: 4, name: "David", age: 22, city: "Shenzhen", score: 95, major: "Computer Science" },
+      { id: 5, name: "Eva", age: 17, city: "Hangzhou", score: 88, major: "English" },
+      { id: 6, name: "Frank", age: 21, city: "Beijing", score: 91, major: "Computer Science" },
+      { id: 7, name: "Grace", age: 18, city: "Hangzhou", score: 73, major: "Design" },
+      { id: 8, name: "Henry", age: 20, city: "Shanghai", score: 89, major: "Math" }
+    ];
+
+    const examples = [
+      {
+        title: "查询全部学生",
+        sql: "SELECT *\nFROM students;",
+        columns: ["id", "name", "age", "city", "score", "major"],
+        rows: students,
+        explain: "星号 * 表示查看所有列，所以结果会展示 students 表中的全部字段。"
+      },
+      {
+        title: "只看姓名和分数",
+        sql: "SELECT name, score\nFROM students;",
+        columns: ["name", "score"],
+        rows: students.map(({ name, score }) => ({ name, score })),
+        explain: "SELECT 后面列出哪些字段，结果就只显示哪些字段。"
+      },
+      {
+        title: "筛选上海学生",
+        sql: "SELECT *\nFROM students\nWHERE city = 'Shanghai';",
+        columns: ["id", "name", "age", "city", "score", "major"],
+        rows: students.filter((student) => student.city === "Shanghai"),
+        explain: "WHERE 会过滤行，只保留 city 等于 Shanghai 的记录。"
+      },
+      {
+        title: "分数从高到低排序",
+        sql: "SELECT name, score\nFROM students\nORDER BY score DESC;",
+        columns: ["name", "score"],
+        rows: [...students]
+          .sort((a, b) => b.score - a.score)
+          .map(({ name, score }) => ({ name, score })),
+        explain: "ORDER BY score DESC 表示按 score 从大到小排序。"
+      },
+      {
+        title: "取分数最高的 3 人",
+        sql: "SELECT name, score\nFROM students\nORDER BY score DESC\nLIMIT 3;",
+        columns: ["name", "score"],
+        rows: [...students]
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 3)
+          .map(({ name, score }) => ({ name, score })),
+        explain: "LIMIT 3 会在排序后只保留前 3 条结果。"
+      }
+    ];
+
+    function renderRows(target, columns, rows) {
+      target.innerHTML = rows.map((row) => `
+        <tr>${columns.map((column) => `<td>${row[column]}</td>`).join("")}</tr>
+      `).join("");
+    }
+
+    function renderSourceData() {
+      renderRows(
+        document.getElementById("source-data"),
+        ["id", "name", "age", "city", "score", "major"],
+        students
+      );
+    }
+
+    function renderExample(index) {
+      const example = examples[index];
+      document.getElementById("example-title").textContent = example.title;
+      document.getElementById("sql-code").textContent = example.sql;
+      document.getElementById("row-count").textContent = `${example.rows.length} 行`;
+      document.getElementById("explain-text").textContent = example.explain;
+
+      document.getElementById("result-head").innerHTML = `
+        <tr>${example.columns.map((column) => `<th>${column}</th>`).join("")}</tr>
+      `;
+      renderRows(document.getElementById("result-body"), example.columns, example.rows);
+
+      document.querySelectorAll(".examples button").forEach((button, buttonIndex) => {
+        button.classList.toggle("active", buttonIndex === index);
+      });
+    }
+
+    function renderButtons() {
+      const container = document.getElementById("example-buttons");
+      container.innerHTML = examples.map((example, index) => `
+        <button type="button" onclick="renderExample(${index})">${example.title}</button>
+      `).join("");
+    }
+
+    renderSourceData();
+    renderButtons();
+    renderExample(0);
+  </script>
+</body>
+</html>
